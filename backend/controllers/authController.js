@@ -2,19 +2,26 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("not-a-real-user-password", 12);
 
 // Generate JWT Token
 const generateToken = (id) => {
     return jwt.sign(
         { id },
         process.env.JWT_SECRET,
-        { expiresIn: "1d" }
+        { expiresIn: "1d", algorithm: "HS256" }
     );
 };
 
 // Register User
 const registerUser = async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            return res.status(400).json({
+                message: "Invalid request body"
+            });
+        }
+
         const { name, email, password } = req.body;
 
         // Validate input
@@ -103,6 +110,12 @@ const registerUser = async (req, res) => {
 // Login User
 const loginUser = async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+            return res.status(400).json({
+                message: "Invalid request body"
+            });
+        }
+
         const { email, password } = req.body;
 
         if (
@@ -117,22 +130,24 @@ const loginUser = async (req, res) => {
             });
         }
 
-        const user = await User.findOne({
-            email: email.trim().toLowerCase()
-        }).select("+password");
+        const normalizedEmail = email.trim().toLowerCase();
 
-        if (!user) {
-            return res.status(401).json({
-                message: "Invalid email or password"
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({
+                message: "Invalid email address"
             });
         }
 
+        const user = await User.findOne({
+            email: normalizedEmail
+        }).select("+password");
+
         const isMatch = await bcrypt.compare(
             password,
-            user.password
+            user ? user.password : DUMMY_PASSWORD_HASH
         );
 
-        if (!isMatch) {
+        if (!user || !isMatch) {
             return res.status(401).json({
                 message: "Invalid email or password"
             });

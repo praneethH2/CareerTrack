@@ -1,6 +1,6 @@
 # CareerTrack
 
-CareerTrack is a MERN-stack job application tracker being developed as a technical assessment. Its backend provides JWT-based registration and login, user-owned job application management, search and pagination, and dashboard statistics. The React frontend is in progress: its current source includes the Vite starter screen and initial API/session-authentication groundwork, but the complete dashboard and application pages described as future work below are not yet implemented.
+CareerTrack is a MERN-stack job application tracker. Its backend provides JWT-based registration and login, user-owned job application management, search and pagination, and dashboard statistics. The React frontend provides registration and login, a protected dashboard, and responsive job application management.
 
 ## Objectives
 
@@ -25,7 +25,7 @@ CareerTrack is a MERN-stack job application tracker being developed as a technic
 
 ### Frontend status
 
-The frontend currently has its Vite starter page and foundational Axios API, session-authentication, and protected-route modules. The completed login/register screens, responsive dashboard, charts, job-management views, and associated user workflows are **not yet present**. These planned features must not be mistaken for implemented functionality.
+The frontend includes registration and login, session-based JWT authentication, protected routes, logout, application statistics, and responsive job application create/read/update/delete workflows. Applications support status, job-type, location, and application-date filters, search, sorting, pagination, interview dates, and notes. Vercel SPA rewrites support direct navigation to client-side routes.
 
 ## Technology stack
 
@@ -260,7 +260,7 @@ No deployment target or live deployment URL is configured or verified in this re
 
 1. Provision MongoDB and a Node.js runtime. Configure `MONGO_URI`, a strong random `JWT_SECRET` of at least 32 bytes, and the deployed frontend origin in `CLIENT_URL` using the host's secret/configuration manager. On Render, use its assigned `PORT`; do not hardcode a separate port.
 2. From `backend/`, install dependencies with `npm ci` and run `npm start`. The API validates required environment values and connects to MongoDB before listening. Startup logs identify whether environment validation, MongoDB connection, or listener setup failed without printing raw MongoDB errors or credentials.
-3. Configure `VITE_API_URL` as the deployed API origin at frontend build time. From `frontend/`, install dependencies and run `npm run build`.
+3. Configure `VITE_API_URL` as the deployed API origin at frontend build time. From `frontend/`, install dependencies and run `npm run build`. The included Vercel rewrite sends client-side routes to `index.html`.
 4. Publish the generated `frontend/dist` directory to a static host. Configure SPA fallback to `index.html`, HTTPS, and CORS to allow only the production frontend origin.
 5. Keep credentials out of source control and browser-visible build variables; restrict database network access and use TLS for production connections.
 6. Smoke-test registration/login, authorized and unauthorized API access, CRUD, statistics, and deployed CORS behavior before release.

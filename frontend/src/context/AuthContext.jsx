@@ -1,20 +1,17 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
+import AuthContext from './AuthContextValue'
 import {
   authApi,
   SESSION_EXPIRED_EVENT,
   TOKEN_STORAGE_KEY,
   USER_STORAGE_KEY,
 } from '../services/api'
-
-const AuthContext = createContext(null)
 
 const readStoredUser = () => {
   const storedUser = window.sessionStorage.getItem(USER_STORAGE_KEY)
@@ -62,8 +59,12 @@ export function AuthProvider({ children }) {
       throw new Error('The server returned an incomplete authentication response.')
     }
 
-    window.sessionStorage.setItem(TOKEN_STORAGE_KEY, response.token)
-    window.sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user))
+    try {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, response.token)
+      window.sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user))
+    } catch {
+      throw new Error('Unable to save your session in this browser. Check your privacy settings and try again.')
+    }
     setToken(response.token)
     setUser(response.user)
   }, [])
@@ -96,10 +97,3 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
-}

@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
 const { after, before, beforeEach, test } = require("node:test");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -10,6 +11,7 @@ const app = createApp();
 const authMiddleware = require("../middleware/authMiddleware");
 const connectDB = require("../config/db");
 const validateEnvironment = require("../config/validateEnvironment");
+const { startServer } = require("../server");
 
 const testSecret = "test-only-jwt-secret-with-at-least-32-bytes";
 const users = new Map();
@@ -220,6 +222,77 @@ test("environment validation requires the Mongo URI and a 32-byte JWT secret", (
         MONGO_URI: "mongodb://test",
         JWT_SECRET: testSecret
     }));
+});
+
+test("environment validation accepts Render ports and rejects invalid ports", () => {
+    assert.doesNotThrow(() => validateEnvironment({
+        MONGO_URI: "mongodb://test",
+        JWT_SECRET: testSecret,
+        PORT: "10000"
+    }));
+
+    for (const PORT of ["", "0", "65536", "5000/tcp", " 5000"]) {
+        assert.throws(
+            () => validateEnvironment({
+                MONGO_URI: "mongodb://test",
+                JWT_SECRET: testSecret,
+                PORT
+            }),
+            /PORT must be an integer/
+        );
+    }
+});
+
+test("startup logs only the failed stage and listens on the Render interface", async () => {
+    const logs = [];
+    const startupError = new Error("mongodb://username:secret@private-host");
+    const fakeServer = new EventEmitter();
+    const originalPort = process.env.PORT;
+    let listenArguments;
+
+    const originalConsoleError = console.error;
+    console.error = (message) => logs.push(message);
+    process.env.PORT = "10000";
+    try {
+        await assert.rejects(startServer({
+            validate: () => {},
+            connect: async () => {},
+            serverApp: {
+                listen(...args) {
+                    listenArguments = args;
+                    process.nextTick(() => fakeServer.emit("error", startupError));
+                    return fakeServer;
+                }
+            }
+        }), startupError);
+
+        await assert.rejects(startServer({
+            validate: () => { throw startupError; },
+            connect: async () => {},
+            serverApp: { listen() { throw new Error("should not listen"); } }
+        }), startupError);
+
+        await assert.rejects(startServer({
+            validate: () => {},
+            connect: async () => { throw startupError; },
+            serverApp: { listen() { throw new Error("should not listen"); } }
+        }), startupError);
+    } finally {
+        console.error = originalConsoleError;
+        if (originalPort === undefined) {
+            delete process.env.PORT;
+        } else {
+            process.env.PORT = originalPort;
+        }
+    }
+
+    assert.deepEqual(listenArguments.slice(0, 2), [10000, "0.0.0.0"]);
+    assert.deepEqual(logs, [
+        "CareerTrack startup failed during HTTP listener.",
+        "CareerTrack startup failed during environment validation.",
+        "CareerTrack startup failed during MongoDB connection."
+    ]);
+    assert.equal(logs.join(" ").includes("secret"), false);
 });
 
 test("MongoDB connection failures are sanitized and propagated", async () => {

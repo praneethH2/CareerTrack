@@ -125,7 +125,7 @@ CLIENT_URL=http://localhost:5173
 VITE_API_URL=http://localhost:5000
 ```
 
-`MONGO_URI` and `JWT_SECRET` are required by backend startup validation. The JWT secret must be at least 32 bytes. `CLIENT_URL` defaults to `http://localhost:5173` in the API. `VITE_API_URL` is the API origin; the Axios client falls back to `http://localhost:5000`. Never put backend secrets in a `VITE_` variable: Vite values are exposed to browser code.
+`MONGO_URI` and `JWT_SECRET` are required by backend startup validation. The JWT secret must be at least 32 bytes. `PORT` is optional locally (defaults to `5000`) and, when set, must be an integer from `1` to `65535`; Render supplies this value at runtime. The server binds to `0.0.0.0` so Render can route traffic to it. `CLIENT_URL` defaults to `http://localhost:5173` in the API. `VITE_API_URL` is the API origin; the Axios client falls back to `http://localhost:5000`. Never put backend secrets in a `VITE_` variable: Vite values are exposed to browser code.
 
 ## Running locally
 
@@ -258,8 +258,8 @@ All test numbers above are recorded command outcomes, not estimates. The fronten
 
 No deployment target or live deployment URL is configured or verified in this repository. A generic deployment sequence is:
 
-1. Provision MongoDB and a Node.js runtime. Configure `MONGO_URI`, a strong random `JWT_SECRET` of at least 32 bytes, `PORT`, and the deployed frontend origin in `CLIENT_URL` using the host's secret/configuration manager.
-2. From `backend/`, install dependencies and run `npm start`. The API validates required environment values and connects to MongoDB before listening.
+1. Provision MongoDB and a Node.js runtime. Configure `MONGO_URI`, a strong random `JWT_SECRET` of at least 32 bytes, and the deployed frontend origin in `CLIENT_URL` using the host's secret/configuration manager. On Render, use its assigned `PORT`; do not hardcode a separate port.
+2. From `backend/`, install dependencies with `npm ci` and run `npm start`. The API validates required environment values and connects to MongoDB before listening. Startup logs identify whether environment validation, MongoDB connection, or listener setup failed without printing raw MongoDB errors or credentials.
 3. Configure `VITE_API_URL` as the deployed API origin at frontend build time. From `frontend/`, install dependencies and run `npm run build`.
 4. Publish the generated `frontend/dist` directory to a static host. Configure SPA fallback to `index.html`, HTTPS, and CORS to allow only the production frontend origin.
 5. Keep credentials out of source control and browser-visible build variables; restrict database network access and use TLS for production connections.

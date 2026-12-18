@@ -7,37 +7,54 @@ dotenv.config();
 
 const createApp = require("./app");
 const app = createApp();
-const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
-    validateEnvironment();
-    await connectDB();
+const startServer = async ({
+    validate = validateEnvironment,
+    connect = connectDB,
+    serverApp = app,
+    port = process.env.PORT === undefined ? 5000 : Number(process.env.PORT)
+} = {}) => {
+    let stage = "environment validation";
 
-    const server = app.listen(PORT, () => {
-        console.log(`CareerTrack server running on port ${PORT}`);
-    });
+    try {
+        validate();
+        stage = "MongoDB connection";
+        await connect();
 
-    const shutdown = () => {
-        server.close(async () => {
-            try {
-                await mongoose.disconnect();
-                process.exitCode = 0;
-            } catch (error) {
-                console.error("MongoDB shutdown failed");
-                process.exitCode = 1;
-            }
+        stage = "HTTP listener";
+        const server = await new Promise((resolve, reject) => {
+            const listeningServer = serverApp.listen(port, "0.0.0.0", () => {
+                resolve(listeningServer);
+            });
+            listeningServer.once("error", reject);
         });
-    };
 
-    process.once("SIGINT", shutdown);
-    process.once("SIGTERM", shutdown);
+        console.log(`CareerTrack server running on port ${port}`);
 
-    return server;
+        const shutdown = () => {
+            server.close(async () => {
+                try {
+                    await mongoose.disconnect();
+                    process.exitCode = 0;
+                } catch (error) {
+                    console.error("MongoDB shutdown failed");
+                    process.exitCode = 1;
+                }
+            });
+        };
+
+        process.once("SIGINT", shutdown);
+        process.once("SIGTERM", shutdown);
+
+        return server;
+    } catch (error) {
+        console.error(`CareerTrack startup failed during ${stage}.`);
+        throw error;
+    }
 };
 
 if (require.main === module) {
     startServer().catch(() => {
-        console.error("CareerTrack startup failed; check configuration and MongoDB availability.");
         process.exitCode = 1;
     });
 }

@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const createAuthRouter = require("./routes/authRoutes");
+const jobRoutes = require("./routes/jobRoutes");
 
 const createApp = () => {
     const app = express();
@@ -20,6 +21,7 @@ const createApp = () => {
     });
 
     app.use("/api/auth", createAuthRouter());
+    app.use("/api/jobs", jobRoutes);
 
     app.use((error, req, res, next) => {
         if (error.type === "entity.parse.failed") {

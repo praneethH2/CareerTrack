@@ -6,3 +6,6 @@ node_modules/
 dist/
 coverage/
 *.log
+
+# Code0 internal metadata
+.code0/

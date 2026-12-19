@@ -1,272 +1,198 @@
 # CareerTrack
 
-CareerTrack is a MERN-stack job application tracker. Its backend provides JWT-based registration and login, user-owned job application management, search and pagination, and dashboard statistics. The React frontend provides registration and login, a protected dashboard, and responsive job application management.
+CareerTrack is a MERN job-application tracker that helps people organize their job search, follow application progress, and keep interview details in one place.
 
 ## Objectives
 
-- Provide a secure API for users to track job applications through Applied, Interview, Offer, and Rejected stages.
-- Keep each user's job records and statistics isolated from other users.
-- Offer a responsive React interface for managing applications and monitoring progress.
-- Demonstrate validation, automated tests, and clear separation between client, API, and persistence layers.
+- Provide a responsive interface for maintaining a personal job-application pipeline.
+- Secure accounts with password hashing and JWT-based authentication.
+- Keep each user's job records and statistics isolated.
+- Demonstrate a full-stack application with documented APIs, validation, and automated backend tests.
 
-## Implemented features
+## Application features
 
-### Backend API
+### Accounts and security
 
-- User registration and login with normalized email addresses and bcrypt password hashing.
-- HS256 JWT signing and Bearer-token verification.
-- Authentication request rate limiting.
-- User-scoped job application create, list, detail, update, and delete operations.
-- Per-user dashboard totals and status counts.
-- Search across company, job title, and location; status, job-type, location, and application-date filters; allowlisted sorting; and bounded pagination.
-- Input, date, URL, status, and MongoDB ObjectId validation.
-- Owner-scoped database operations and write-field allowlisting to prevent mass assignment.
-- Helmet, CORS configuration, bounded JSON parsing, malformed-request handling, and sanitized API errors.
+- Register and sign in with email and password.
+- Hash passwords with bcrypt; authenticate protected API requests with HS256 JWT bearer tokens.
+- Keep the browser session in `sessionStorage`; sign out locally and handle expired sessions.
+- Validate input and return sanitized API errors.
 
-### Frontend status
+### Job search workspace
 
-The frontend includes registration and login, session-based JWT authentication, protected routes, logout, application statistics, and responsive job application create/read/update/delete workflows. Applications support status, job-type, location, and application-date filters, search, sorting, pagination, interview dates, and notes. Vercel SPA rewrites support direct navigation to client-side routes.
+- Create, view, edit, and delete job applications.
+- Track company, role, location, job type, application date, interview date, job URL, notes, and status.
+- View total application counts and counts by status on the dashboard.
+- Search company, job title, and location; filter by status, job type, location, and application-date range.
+- Sort by application date, interview date, company, job title, or date added; paginate results.
+- Confirm before deleting an application.
+
+Application statuses are `Applied`, `Interview`, `Offer`, and `Rejected`. Every job operation and dashboard count is scoped to the authenticated user.
 
 ## Technology stack
 
-| Area | Technologies |
+| Layer | Technologies |
 | --- | --- |
-| Frontend | React 19, Vite 7, `@vitejs/plugin-react` 5, React Router 7, Axios, Lucide React, Recharts |
-| Backend | Node.js, Express 5, Mongoose 9, MongoDB |
-| Authentication and security | `jsonwebtoken`, `bcryptjs`, Helmet, CORS, `express-rate-limit` |
-| Tests and lint | Node.js built-in test runner, Supertest, Oxlint |
-
-The current frontend dependency manifest uses Vite `^7.3.8` with React plugin `^5.2.0`. Keep that compatibility when developing the client.
+| Frontend | React 19, Vite 7, React Router 7, Axios, Lucide React |
+| Backend | Node.js, Express 5, Mongoose 9 |
+| Database | MongoDB |
+| Authentication and security | `jsonwebtoken` (HS256), `bcryptjs`, Helmet, CORS, `express-rate-limit` |
+| Verification | Node.js built-in test runner, Supertest, Oxlint |
+| Hosting | Vercel (frontend), Render (backend) |
 
 ## Architecture
 
-The React/Vite client calls the Express API over HTTP using JSON and a Bearer JWT for protected job endpoints. Express validates the token and request, while Mongoose operations scope every job read or write to the authenticated user. MongoDB persists users and job applications.
+The browser runs the React/Vite single-page application. Axios sends JSON requests to the Express API, configured through `VITE_API_URL`. Public authentication routes issue JWTs; protected job routes verify bearer tokens and use Mongoose to read or update MongoDB records belonging to the authenticated user. Vercel rewrites client-side paths to the SPA entry point.
 
 ```text
 Browser
-  └── React + Vite frontend
-       └── Axios API service
-            └── Express API
+  └── React + React Router (Vercel)
+       └── Axios + VITE_API_URL
+            └── Express API (Render)
                  ├── /api/auth
-                 ├── /api/jobs (HS256 Bearer authentication)
-                 └── Mongoose
-                      └── MongoDB
+                 └── /api/jobs (JWT protected)
+                      └── Mongoose
+                           └── MongoDB
 ```
 
-### Relevant folder structure
+### Project structure
 
 ```text
 CareerTrack/
-├── README.md
 ├── backend/
+│   ├── config/                 # MongoDB connection and environment validation
+│   ├── controllers/            # Authentication and job API handlers
+│   ├── middleware/             # JWT authentication and auth rate limiting
+│   ├── models/                 # User and Job schemas
+│   ├── routes/                 # Express route definitions
+│   ├── tests/                  # Authentication and job API tests
 │   ├── app.js
-│   ├── server.js
-│   ├── config/
-│   │   ├── db.js
-│   │   └── validateEnvironment.js
-│   ├── controllers/
-│   │   ├── authController.js
-│   │   └── jobController.js
-│   ├── middleware/
-│   │   ├── authMiddleware.js
-│   │   └── authRateLimit.js
-│   ├── models/
-│   │   ├── Job.js
-│   │   └── User.js
-│   ├── routes/
-│   │   ├── authRoutes.js
-│   │   └── jobRoutes.js
-│   └── tests/
-│       ├── auth.test.js
-│       └── jobs.test.js
-└── frontend/
-    ├── index.html
-    ├── vite.config.js
-    └── src/
-        ├── App.jsx
-        ├── App.css
-        ├── index.css
-        ├── main.jsx
-        ├── components/
-        │   └── ProtectedRoute.jsx
-        ├── context/
-        │   └── AuthContext.jsx
-        ├── services/
-        │   └── api.js
-        └── assets/
+│   └── server.js
+├── frontend/
+│   ├── src/
+│   │   ├── components/         # Protected route
+│   │   ├── context/            # Authentication provider, context, and hook
+│   │   ├── services/           # Axios API client
+│   │   ├── App.jsx             # Routes and application views
+│   │   └── *.css               # Responsive dark-theme styles
+│   ├── vercel.json             # SPA route rewrite
+│   └── index.html
+└── README.md
 ```
 
-## Prerequisites and installation
+## Live application
 
-Install Node.js and npm, and have a MongoDB instance available for backend runtime use. Clone the repository, then install dependencies separately in each package:
+- **Frontend:** [https://careertrack-phi.vercel.app](https://careertrack-phi.vercel.app)
+- **Backend:** [https://careertrack-exkq.onrender.com](https://careertrack-exkq.onrender.com)
+- **GitHub:** [praneethH2/CareerTrack](https://github.com/praneethH2/CareerTrack)
+
+The frontend build must be configured with `VITE_API_URL` set to the backend origin.
+
+## Local installation and configuration
+
+Requirements: Node.js and npm, plus a MongoDB deployment or local MongoDB instance.
+
+Install each package from the repository root:
 
 ```bash
 cd backend
-npm install
+npm ci
 
 cd ../frontend
-npm install
+npm ci
 ```
 
-Create local backend environment configuration using the names and placeholders below. Do not commit credentials. The frontend API URL is a Vite build-time setting; use the local fallback during development or configure it in the frontend runtime/build environment.
-
-## Environment configuration
-
-These are variable **names and examples only**, not real credentials:
+Create a local backend environment file (for example, `backend/.env`) using your own values. Do not commit environment files or put backend secrets in frontend variables:
 
 ```dotenv
-# Backend process environment
+# Backend
 MONGO_URI=<mongodb-connection-string>
 JWT_SECRET=<random-secret-at-least-32-bytes>
-PORT=5000
-CLIENT_URL=http://localhost:5173
+PORT=<local-port-or-platform-assigned-port>
+CLIENT_URL=<frontend-origin>
 
-# Frontend Vite build environment
-VITE_API_URL=http://localhost:5000
+# Frontend build-time setting
+VITE_API_URL=<backend-origin>
 ```
 
-`MONGO_URI` and `JWT_SECRET` are required by backend startup validation. The JWT secret must be at least 32 bytes. `PORT` is optional locally (defaults to `5000`) and, when set, must be an integer from `1` to `65535`; Render supplies this value at runtime. The server binds to `0.0.0.0` so Render can route traffic to it. `CLIENT_URL` defaults to `http://localhost:5173` in the API. `VITE_API_URL` is the API origin; the Axios client falls back to `http://localhost:5000`. Never put backend secrets in a `VITE_` variable: Vite values are exposed to browser code.
+`MONGO_URI` and `JWT_SECRET` are required. The JWT secret must be at least 32 bytes. `PORT` defaults to `5000` for local development; Render supplies the production port. The backend binds to `0.0.0.0`. `CLIENT_URL` controls the allowed frontend origin. `VITE_API_URL` is exposed in browser code and must contain only the API origin, never a secret. The repository's `.gitignore` rules exclude `.env` and `.env.*` files (except an optional `.env.example`).
 
-## Running locally
-
-Run the API from the backend directory:
-
-```bash
-cd backend
-npm run dev
-```
-
-Or start without the development watcher:
+Run the API and frontend in separate terminals:
 
 ```bash
 cd backend
 npm start
 ```
 
-Run the Vite development server in a separate terminal:
-
 ```bash
 cd frontend
 npm run dev
 ```
 
-The Vite development server prints the local frontend address when it starts.
+## REST API
 
-## API reference
+JSON request bodies are used. Successful authentication returns a user and JWT. All `/api/jobs` endpoints require `Authorization: Bearer <JWT>`.
 
-The API is mounted at the backend origin (local default `http://localhost:5000`). JSON request bodies are expected. Successful authentication returns `{ "user": { ... }, "token": "..." }`; job details are returned in a `{ "job": { ... } }` envelope.
-
-### Authentication
-
-| Method | Path | Auth | Purpose |
+| Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | No | Register with `name`, `email`, and `password`; returns `201` and a user/token response. |
-| `POST` | `/api/auth/login` | No | Log in with `email` and `password`; returns `200` and a user/token response. |
+| `POST` | `/api/auth/register` | Public | Register with `name`, `email`, and `password`; returns `201`. |
+| `POST` | `/api/auth/login` | Public | Sign in with `email` and `password`; returns `200`. |
+| `POST` | `/api/jobs` | Authenticated | Create a job application; returns `201`. |
+| `GET` | `/api/jobs` | Authenticated | List owned applications with supported search, filters, sorting, and pagination. |
+| `GET` | `/api/jobs/stats` | Authenticated | Return total and per-status counts for the current user. |
+| `GET` | `/api/jobs/:id` | Authenticated | Read one owned application. |
+| `PATCH` | `/api/jobs/:id` | Authenticated | Update allowed fields on one owned application. |
+| `DELETE` | `/api/jobs/:id` | Authenticated | Delete one owned application; returns `204`. |
 
-The backend validates registration input, normalizes email, hashes passwords, returns `409` for duplicate email, and returns `401` for invalid login credentials. Authentication endpoints are limited to 10 attempts per IP per 15-minute window using the in-process rate-limit store.
+The list endpoint supports `search`, `status`, `jobType`, `location`, `applicationDateFrom`, `applicationDateTo`, `page`, `limit`, `sortBy`, and `sortOrder`. The application-date range is inclusive and uses `YYYY-MM-DD`; pagination defaults to page `1` and limit `20` (maximum `100`). Sort fields are `applicationDate`, `interviewDate`, `companyName`, `jobTitle`, and `createdAt`; sort order is `asc` or `desc`.
 
-### Job applications
+## Code0 development activities
 
-All `/api/jobs` endpoints require `Authorization: Bearer <JWT>`. Job status must be one of `Applied`, `Interview`, `Offer`, or `Rejected`. Every query is restricted to the authenticated owner; requests for a missing or another user's job return `404`.
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/jobs` | Create an application. Required fields: `companyName`, `jobTitle`. Optional fields: `location`, `jobType`, `applicationDate`, `interviewDate`, `jobUrl`, `notes`, `status`. Returns `201`. |
-| `GET` | `/api/jobs` | List the authenticated user's applications with optional query parameters described below. Returns `{ "jobs": [...], "pagination": { "page", "limit", "total", "totalPages" } }`. |
-| `GET` | `/api/jobs/stats` | Return `{ "total": n, "byStatus": { "Applied": n, "Interview": n, "Offer": n, "Rejected": n } }` for the authenticated user. |
-| `GET` | `/api/jobs/:id` | Read one owned job. Returns `{ "job": ... }`. |
-| `PATCH` | `/api/jobs/:id` | Partially update an owned job. Only supported job fields may be supplied. Returns `{ "job": ... }`. |
-| `DELETE` | `/api/jobs/:id` | Delete an owned job. Returns `204` on success. |
-
-Supported list query parameters:
-
-| Parameter | Meaning |
+| Activity | Assistance, independent verification, and outcome |
 | --- | --- |
-| `search` | Case-insensitive text search over company name, job title, and location. |
-| `status` | Exact status filter. |
-| `jobType` | Exact job-type filter. |
-| `location` | Case-insensitive location filter. |
-| `applicationDateFrom`, `applicationDateTo` | Inclusive application-date range (`YYYY-MM-DD`). |
-| `page`, `limit` | Pagination; defaults to page `1` and limit `20`, maximum limit `100`. |
-| `sortBy` | `applicationDate`, `interviewDate`, `companyName`, `jobTitle`, or `createdAt`. |
-| `sortOrder` | `asc` or `desc`; defaults to descending. |
+| Authentication security review | A security review examined the authentication and data-access flow and identified areas needing stronger route wiring, environment validation, token verification, and request/error handling. A later independent review called out login timing and rate-limit test-isolation concerns; those concerns were addressed with a dummy password hash comparison for unknown users and isolated limiter instances. |
+| Secure authentication implementation | Code0 implemented registration and login, bcrypt password hashing, HS256 JWT creation and verification, input checks, rate limiting, and protected routes. The backend auth tests independently exercise registration, login, invalid credentials/tokens, and rate limiting. |
+| Job management API implementation | Code0 implemented owner-scoped job CRUD, validation, filtering, search, sorting, pagination, and dashboard statistics. Backend tests verify cross-user access restrictions and the supported list and statistics behavior. |
+| Render startup diagnostics | Code0 added required configuration and port validation, stage-specific startup diagnostics that avoid raw database errors, and explicit binding to Render's port on `0.0.0.0`. Startup tests check sanitized stage logging and the listener address. |
+| React frontend implementation | Code0 replaced the Vite starter page with account screens, protected workspace, dashboard, and job-management workflows; added responsive styling and Vercel SPA routing. Independent production build and lint checks succeeded; the production workflow was manually exercised as listed below. |
 
-### General API response behavior
+## Verification and production checks
 
-Invalid input or IDs generally return `400`; missing/invalid authentication returns `401`; an absent or non-owned job returns `404`; duplicate account registration returns `409`; and unexpected server errors return sanitized `500` responses. JSON bodies are limited to 16 KB, malformed JSON returns `400`, and oversized JSON returns `413`.
-
-## Authentication and security
-
-- Passwords are stored as bcrypt hashes (cost factor 12); raw passwords are not returned. Password input must be at least eight characters and no more than bcrypt's 72-byte limit.
-- JWTs are signed and verified with the HS256 algorithm, and tokens expire after one day.
-- The frontend API groundwork stores a token in `sessionStorage` and attaches it to protected requests. Browser storage is accessible to same-origin JavaScript and can be exposed by an XSS vulnerability; it is not equivalent to an HttpOnly, Secure cookie.
-- Missing or expired protected-request tokens are handled as unauthorized responses. The backend currently has no token refresh or revocation endpoint.
-- Job create/update inputs use explicit field allowlists. Reads, writes, deletes, list queries, and statistics are scoped to the JWT user's ID.
-- Helmet, request-size limits, CORS, rate limiting, ID/input validation, and generic client-facing server errors are enabled.
-- Rate limiting uses an in-memory per-process store. It does not coordinate across multiple instances and resets on restart.
-- Duplicate registration responses can reveal whether an email address is already registered; consider a non-disclosing response for a public production service.
-
-## Automated tests and verification
-
-The backend tests use `node:test` and Supertest with isolated mocks; they do not require a live MongoDB instance:
-
-```bash
-cd backend
-npm test
-```
-
-**Latest recorded backend test run:** 16 tests passed, 0 failed. Coverage includes authentication, job CRUD, request validation, search/filter/sort/pagination, dashboard totals, and cross-user access protection.
-
-Frontend scripts are:
-
-```bash
-cd frontend
-npm run build
-npm run lint
-```
-
-The most recent recorded frontend lint attempt did **not** complete: Windows Application Control blocked Oxlint's native binding, and the WASM fallback was unavailable. A frontend build result has not been recorded for the current frontend implementation. Do not interpret either check as passing until rerun successfully in an environment where the installed tooling can execute.
+- **Backend automated tests:** 18 passed, 0 failed (`cd backend && npm test`).
+- **Frontend lint:** 0 warnings, 0 errors (`cd frontend && npm run lint`).
+- **Frontend production build:** successful (`cd frontend && npm run build`).
+- **Manual production testing:** registration, login, logout, job creation, editing and deletion, search, status filtering, and dashboard statistics were checked against the deployed application.
 
 ## Screenshots
 
-No verified CareerTrack UI screenshots are included yet. Add genuine screenshots after the frontend dashboard and workflows are implemented and captured; no placeholder or generated image is presented as an application screenshot.
+### Login
 
-## Code0 development activities and independent verification
+![CareerTrack login screen](screenshots/login.png)
 
-| Activity | Outcome |
-| --- | --- |
-| Backend architecture/security review | Reviewed database setup, authentication, user model, and controller behavior without displaying `.env` values. Identified missing auth route wiring, configuration validation needs, token verification, and input/error-handling improvements. |
-| Authentication implementation | Added auth route/middleware, HS256 token handling, configuration checks, request limits, and isolated tests while preserving password hashing and login behavior. A later backend test run reported 9 passing tests. |
-| Job application API implementation | Added the Job model, owner-scoped controller/routes, validation, search/filter/sort/pagination, and statistics. The latest recorded backend test run reported 16 passing tests, including cross-user access tests. |
-| Frontend implementation planning | Reviewed API contracts and frontend dependencies. Vite 7 and React plugin 5 compatibility was preserved. |
-| Independent verification | Security review identified login timing and rate-limit test-isolation concerns; the implementation added a dummy bcrypt comparison for unknown users and isolated limiter state per app instance. Cross-user API tests also verify resource isolation. |
-| Frontend implementation status | Work began on the Axios service, auth context, and protected route. The task was stopped when Oxlint could not load its native/WASM binding under the current Windows policy; the UI pages and remaining plan tasks are not complete. |
+### Registration
 
-All test numbers above are recorded command outcomes, not estimates. The frontend lint failure is reported as a failure to execute; the frontend build has not been recorded as passing.
+![CareerTrack registration screen](screenshots/register.png)
 
-## Known limitations and future improvements
+### Dashboard
 
-- Finish the frontend: responsive navigation, accessible login/register, dashboard visualizations, application list/detail/edit/create views, filtering, pagination, loading/empty/error states, and delete confirmation.
-- Add frontend-level tests for session expiry, API errors, keyboard navigation, and responsive workflows.
-- Replace in-memory rate limiting with a shared store when running multiple backend instances; review proxy trust settings for the deployment topology.
-- Consider secure HttpOnly cookie-based sessions, CSRF defenses, token refresh/revocation, and stronger session lifecycle management.
-- Reduce account enumeration through registration responses and consider additional login-abuse monitoring.
-- Improve search scalability with suitable indexes or a dedicated search strategy as the dataset grows.
-- Add production observability and safe startup-stage diagnostics without logging raw MongoDB errors or connection strings.
+![CareerTrack dashboard](screenshots/dashboard.png)
 
-## Deployment
+### Applications
 
-No deployment target or live deployment URL is configured or verified in this repository. A generic deployment sequence is:
+![CareerTrack applications list](screenshots/applications.png)
 
-1. Provision MongoDB and a Node.js runtime. Configure `MONGO_URI`, a strong random `JWT_SECRET` of at least 32 bytes, and the deployed frontend origin in `CLIENT_URL` using the host's secret/configuration manager. On Render, use its assigned `PORT`; do not hardcode a separate port.
-2. From `backend/`, install dependencies with `npm ci` and run `npm start`. The API validates required environment values and connects to MongoDB before listening. Startup logs identify whether environment validation, MongoDB connection, or listener setup failed without printing raw MongoDB errors or credentials.
-3. Configure `VITE_API_URL` as the deployed API origin at frontend build time. From `frontend/`, install dependencies and run `npm run build`. The included Vercel rewrite sends client-side routes to `index.html`.
-4. Publish the generated `frontend/dist` directory to a static host. Configure SPA fallback to `index.html`, HTTPS, and CORS to allow only the production frontend origin.
-5. Keep credentials out of source control and browser-visible build variables; restrict database network access and use TLS for production connections.
-6. Smoke-test registration/login, authorized and unauthorized API access, CRUD, statistics, and deployed CORS behavior before release.
+### Add application
 
-These are deployment steps, not evidence that CareerTrack has been deployed.
+![CareerTrack add application form](screenshots/add-application.png)
 
-## Author
+## Known limitations
+
+- The Render free tier may spin down an idle service, causing a cold start and a delay on the first request.
+- Authentication tokens are stored in browser `sessionStorage`, which is accessible to same-origin JavaScript; this is not equivalent to an HttpOnly cookie. There is no refresh or revocation endpoint.
+- Authentication rate limiting uses an in-memory store and does not coordinate across multiple backend instances.
+- Search and date filtering are implemented by the API over application data; only application dates can be filtered by date range. Interview dates can be recorded, displayed, and used for sorting.
+- Backend automated tests use isolated mocks and do not verify a live MongoDB deployment. Production connectivity and availability depend on the configured hosting services.
+
+## Developer
 
 **Kollipara Soma Durga Praneeth**
